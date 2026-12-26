@@ -5,8 +5,8 @@ import { jwt } from "better-auth/plugins";
 import { db, client } from "./db.js";
 
 const isProd = process.env.NODE_ENV === "production";
-const clientUrl = process.env.CLIENT_URL || "http://localhost:3000";
-const serverUrl = process.env.BETTER_AUTH_URL || "http://localhost:8000";
+const clientUrl = (process.env.CLIENT_URL || "http://localhost:3000").replace(/\/$/, "");
+const serverUrl = (process.env.BETTER_AUTH_URL || "http://localhost:8000").replace(/\/$/, "");
 
 const trustedOrigins = [clientUrl, "http://localhost:3000", "http://127.0.0.1:3000"].filter(Boolean);
 
@@ -16,6 +16,7 @@ const socialProviders =
         google: {
           clientId: process.env.GOOGLE_CLIENT_ID,
           clientSecret: process.env.GOOGLE_CLIENT_SECRET,
+          prompt: "select_account",
         },
       }
     : {};
@@ -31,6 +32,12 @@ export const auth = betterAuth({
     autoSignIn: true,
   },
   socialProviders,
+  account: {
+    accountLinking: {
+      enabled: true,
+      trustedProviders: ["google"],
+    },
+  },
   user: {
     modelName: "users",
     additionalFields: {
