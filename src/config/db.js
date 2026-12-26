@@ -18,19 +18,33 @@ export const client = new MongoClient(uri, {
 
 export const db = client.db(dbName);
 
+const ensureIndex = async (collectionName, keys, options = {}) => {
+  try {
+    await db.collection(collectionName).createIndex(keys, options);
+  } catch (err) {
+    if (err.code === 85 || err.code === 86) {
+      console.warn(
+        `Skipping index on "${collectionName}" (${err.codeName}): ${err.message}`
+      );
+      return;
+    }
+    throw err;
+  }
+};
+
 export const connectDB = async () => {
   await client.connect();
   await db.command({ ping: 1 });
 
   await Promise.all([
-    db.collection("users").createIndex({ email: 1 }, { unique: true }),
-    db.collection("categories").createIndex({ name: 1 }, { unique: true }),
-    db.collection("listings").createIndex({ status: 1, categoryId: 1, price: 1 }),
-    db.collection("listings").createIndex({ title: "text", description: "text" }),
-    db.collection("payments").createIndex({ transactionId: 1 }, { unique: true }),
-    db.collection("reviews").createIndex({ orderId: 1 }, { unique: true }),
-    db.collection("sellerApplications").createIndex({ userId: 1, status: 1 }),
-    db.collection("notifications").createIndex({ userId: 1, createdAt: -1 }),
+    ensureIndex("users", { email: 1 }, { unique: true }),
+    ensureIndex("categories", { name: 1 }, { unique: true }),
+    ensureIndex("listings", { status: 1, categoryId: 1, price: 1 }),
+    ensureIndex("listings", { title: "text", description: "text" }),
+    ensureIndex("payments", { transactionId: 1 }, { unique: true }),
+    ensureIndex("reviews", { orderId: 1 }, { unique: true }),
+    ensureIndex("sellerApplications", { userId: 1, status: 1 }),
+    ensureIndex("notifications", { userId: 1, createdAt: -1 }),
   ]);
 
   console.log(`MongoDB connected to database: ${dbName}`);
